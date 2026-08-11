@@ -4,8 +4,14 @@ import (
 	"github.com/miekg/dns"
 )
 
-// buildQuery constructs an mDNS query message for the given name and record type.
-// Uses QM (multicast response) mode with a standard query header.
+// unicastResponseBit is the top bit of the question's qclass (RFC 6762 §5.4).
+// Setting it requests a unicast response ("QU"), which asks responders to
+// answer even when they would otherwise suppress a duplicate multicast reply
+// they recently sent — essential for reliable repeated probing.
+const unicastResponseBit = 1 << 15
+
+// buildQuery constructs an mDNS query message for the given name and record
+// type, with the QU (unicast-response) bit set on the question.
 func buildQuery(name string, qtype uint16) *dns.Msg {
 	m := new(dns.Msg)
 	m.Id = 0 // mDNS queries use ID 0 per RFC 6762
@@ -13,7 +19,7 @@ func buildQuery(name string, qtype uint16) *dns.Msg {
 	m.Question = []dns.Question{{
 		Name:   dns.Fqdn(name),
 		Qtype:  qtype,
-		Qclass: dns.ClassINET,
+		Qclass: dns.ClassINET | unicastResponseBit,
 	}}
 	return m
 }
